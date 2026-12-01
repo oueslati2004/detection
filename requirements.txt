@@ -1,0 +1,8 @@
+pandas>=2.0
+numpy
+scikit-learn>=1.4
+torch>=2.0
+transformers>=4.40
+flask>=3.0
+requests
+beautifulsoup4

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كاشف المشاعر العربية | Arabic Emotion Detector</title>
+<style>
+  :root{
+    --bg:#0f1226; --card:#191d3a; --accent:#7c5cff; --accent2:#00d4ff;
+    --text:#eef0ff; --muted:#9aa0c3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:
+      radial-gradient(1200px 600px at 80% -10%, #2a2f6a 0%, var(--bg) 55%);
+      color:var(--text);min-height:100vh;padding:32px 16px}
+  .wrap{max-width:860px;margin:0 auto}
+  h1{font-size:1.9rem;margin-bottom:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));
+     -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);margin-bottom:24px}
+  .card{background:var(--card);border:1px solid #2b3160;border-radius:16px;padding:22px;
+        box-shadow:0 10px 40px rgba(0,0,0,.35);margin-bottom:20px}
+  textarea{width:100%;min-height:110px;background:#121632;color:var(--text);
+    border:1px solid #343b73;border-radius:10px;padding:14px;font-size:1.05rem;
+    font-family:inherit;resize:vertical;direction:rtl}
+  textarea:focus{outline:2px solid var(--accent)}
+  .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  button{cursor:pointer;border:none;border-radius:10px;padding:12px 26px;font-size:1rem;
+    background:linear-gradient(90deg,var(--accent),#5a3fd6);color:#fff;font-weight:600;
+    transition:transform .1s ease,opacity .2s}
+  button:hover{transform:translateY(-1px)}
+  button.secondary{background:#262c55;color:var(--muted)}
+  .samples span{display:inline-block;background:#232953;border:1px solid #343b73;
+    padding:6px 12px;border-radius:999px;margin:4px 0 4px 6px;font-size:.85rem;
+    cursor:pointer;color:#c9cfef}
+  .samples span:hover{border-color:var(--accent2)}
+  #result{display:none}
+  .big{display:flex;align-items:center;gap:18px;margin-bottom:14px}
+  .emoji{font-size:4rem}
+  .emo-name{font-size:1.6rem;font-weight:700}
+  .emo-ar{color:var(--muted);font-size:1.05rem}
+  .conf{font-size:.9rem;color:var(--accent2)}
+  .bars{margin-top:10px}
+  .bar-row{display:grid;grid-template-columns:90px 1fr 52px;align-items:center;gap:10px;margin:7px 0}
+  .bar-label{font-size:.9rem;color:var(--muted)}
+  .track{background:#121632;border-radius:999px;height:14px;overflow:hidden}
+  .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));
+        width:0;transition:width .6s ease}
+  .pct{font-size:.85rem;color:var(--muted);text-align:left;direction:ltr}
+  .metrics{display:flex;gap:24px;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+  .metrics b{color:var(--text)}
+  .foot{text-align:center;color:#5b6190;font-size:.8rem;margin-top:26px}
+  .err{color:#ff6b81;display:none;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌙 كاشف المشاعر في النص العربي</h1>
+  <p class="sub">Arabic Emotion Detection — model trained on scraped Arabic tweets &amp; poetry
+     (anger · joy · sadness · love · fear · neutral)</p>
+
+  <div class="card">
+    <textarea id="text" placeholder="اكتب نصاً عربياً هنا لاكتشاف المشاعر… مثال: أنا سعيد جداً بنجاحي اليوم"></textarea>
+    <div class="samples">
+      {% for s in ["أنا غاضب جدا من هذا القرار الظالم", "الحب يملأ قلبي، أحبكم جميعا", "افتقدت أمي كثيرا وأشعر بحزن عميق", "خائف من الامتحان غدا خوفا شديدا", "الطقس جميل واليوم رائع مليء بالفرح", "اجتمع المجلس اليوم الساعة الثانية عشرة"] %}
+      <span onclick="useSample('{{ s }}')">{{ s }}</span>
+      {% endfor %}
+    </div>
+    <div class="row">
+      <button onclick="predict()">🔍 اكتشف المشاعر</button>
+      <button class="secondary" onclick="document.getElementById('text').value=''">مسح</button>
+    </div>
+    <p class="err" id="err"></p>
+  </div>
+
+  <div class="card" id="result">
+    <div class="big">
+      <div class="emoji" id="rEmoji">😀</div>
+      <div>
+        <div class="emo-name" id="rName">joy</div>
+        <div class="emo-ar" id="rAr">فرح</div>
+        <div class="conf" id="rConf"></div>
+      </div>
+    </div>
+    <div class="bars" id="bars"></div>
+  </div>
+
+  {% if metrics %}
+  <div class="card metrics">
+    <div>دقة النموذج Accuracy: <b>{{ '%.1f'|format(metrics.accuracy*100) }}%</b></div>
+    <div>Macro-F1: <b>{{ '%.3f'|format(metrics.macro_f1) }}</b></div>
+    <div>عينات التدريب: <b>{{ metrics.n_train }}</b></div>
+    <div>عينات الاختبار: <b>{{ metrics.n_test }}</b></div>
+  </div>
+  {% endif %}
+
+  <p class="foot">Data: UBC-NLP Lama (scraped via Twitter syndication) · HF emotion-annotated tweets · Arabic poem emotions</p>
+</div>
+
+<script>
+const AR = {{ ar_names|tojson }};
+const EMOJI = {{ emoji|tojson }};
+function useSample(s){ document.getElementById('text').value = s; predict(); }
+
+async function predict(){
+  const text = document.getElementById('text').value.trim();
+  const err = document.getElementById('err');
+  err.style.display='none';
+  if(!text){ err.textContent='الرجاء كتابة نص عربي أولاً'; err.style.display='block'; return; }
+  try{
+    const r = await fetch('/api/predict',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    if(!r.ok) throw new Error(await r.text());
+    const d = await r.json();
+    document.getElementById('result').style.display='block';
+    document.getElementById('rEmoji').textContent = d.emoji;
+    document.getElementById('rName').textContent = d.emotion;
+    document.getElementById('rAr').textContent = AR[d.emotion]||'';
+    document.getElementById('rConf').textContent = 'الثقة: '+(d.confidence*100).toFixed(1)+'%';
+    const bars = document.getElementById('bars'); bars.innerHTML='';
+    for(const [k,v] of Object.entries(d.scores)){
+      bars.insertAdjacentHTML('beforeend',
+        `<div class="bar-row"><div class="bar-label">${EMOJI[k]||''} ${AR[k]||k}</div>
+         <div class="track"><div class="fill" style="width:${(v*100).toFixed(1)}%"></div></div>
+         <div class="pct">${(v*100).toFixed(1)}%</div></div>`);
+    }
+  }catch(e){ err.textContent='خطأ: '+e.message; err.style.display='block'; }
+}
+document.getElementById('text').addEventListener('keydown',e=>{
+  if(e.key==='Enter' && (e.ctrlKey||e.metaKey)) predict();
+});
+</script>
+</body>
+</html>
