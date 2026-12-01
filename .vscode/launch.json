@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Arabic Emotion App (debug-safe)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "flask",
+      "args": ["run", "--port", "5000"],
+      "env": {
+        "FLASK_APP": "app/app.py",
+        "FLASK_DEBUG": "0"
+      },
+      "jinja": true,
+      "justMyCode": true,
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Train Model",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/train_model.py",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Scrape Data",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/scrape_data.py",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}

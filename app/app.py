@@ -75,4 +75,8 @@ def health():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    # use_reloader=False is important when running under a debugger
+    # (VS Code "Run and Debug" / debugpy): the Flask reloader spawns a
+    # second process which breaks debugpy's thread enumeration and causes
+    # internal pydevd tracebacks like `make_list_threads_message` errors.
+    app.run(host="127.0.0.1", port=5000, debug=True, use_reloader=False)

@@ -1,0 +1,30 @@
+nohup: ignoring input
+/workspace/src/scrape_data.py:112: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  .apply(lambda g: g.sample(min(len(g), per_class), random_state=42))
+/workspace/src/scrape_data.py:187: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  out = out.groupby("emotion", group_keys=False).apply(
+[cache] lama_dist.csv
+  scraped 5000/51128  ok=1438  (78 req/s)
+  scraped 10000/51128  ok=3359  (79 req/s)
+  scraped 15000/51128  ok=4820  (79 req/s)
+  scraped 20000/51128  ok=6423  (79 req/s)
+  scraped 25000/51128  ok=8172  (79 req/s)
+  scraped 30000/51128  ok=9961  (79 req/s)
+  scraped 35000/51128  ok=11847  (79 req/s)
+  scraped 40000/51128  ok=13629  (79 req/s)
+  scraped 45000/51128  ok=15541  (79 req/s)
+  scraped 50000/51128  ok=17677  (79 req/s)
+[scrape] recovered 18155 live Arabic tweets from 51128 ids
+[cache] hf_emotion_tweets.csv
+[cache] poem_emotion.parquet
+
+=== final dataset ===
+emotion
+sadness    4303
+fear       2429
+anger      1538
+love       1364
+neutral    1089
+joy         740
+Name: count, dtype: int64
+saved -> /workspace/data/emotions.csv  (11463 rows)
