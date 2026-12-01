@@ -95,6 +95,22 @@ def fetch_tweet_text(tweet_id: str) -> str | None:
     return None
 
 
+# Map the Lama dataset's emotion categories onto our 6 core emotions.
+# Without this mapping most Lama rows are dropped (their labels are e.g.
+# happiness/surprise/disgust instead of joy/surprise/...), which leaves the
+# final dataset badly imbalanced.
+LAMA_MAP = {
+    "anger": "anger",
+    "happiness": "joy",
+    "joy": "joy",
+    "sadness": "sadness",
+    "love": "love",
+    "fear": "fear",
+    "surprise": "neutral",
+    "neutral": "neutral",
+}
+
+
 def scrape_lama_texts(limit: int = 60000, workers: int = 24) -> pd.DataFrame:
     """Scrape the actual tweet texts for the Lama distant-supervision labels."""
     lama = RAW / "lama_dist.csv"
@@ -106,6 +122,9 @@ def scrape_lama_texts(limit: int = 60000, workers: int = 24) -> pd.DataFrame:
         return pd.DataFrame(columns=["text", "emotion", "source"])
 
     df = pd.read_csv(lama)
+    df["emotion_category"] = df["emotion_category"].astype(str).str.lower().str.strip()
+    df["emotion_category"] = df["emotion_category"].map(LAMA_MAP)
+    df = df.dropna(subset=["emotion_category"])
     per_class = max(1, limit // df["emotion_category"].nunique())
     df = (
         df.groupby("emotion_category", group_keys=False)
